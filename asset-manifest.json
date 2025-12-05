@@ -1,0 +1,16 @@
+{
+  "files": {
+    "main.css": "/mandattumMock/static/css/main.cc8110da.css",
+    "main.js": "/mandattumMock/static/js/main.d8479ff3.js",
+    "static/media/sergipe-conexao123.jpg": "/mandattumMock/static/media/sergipe-conexao123.e88892f8d9c7afb23618.jpg",
+    "static/media/bootstrap-icons.woff?": "/mandattumMock/static/media/bootstrap-icons.1295669cd4e305c97f2c.woff",
+    "static/media/bootstrap-icons.woff2?": "/mandattumMock/static/media/bootstrap-icons.92ea18a81d737146ff04.woff2",
+    "index.html": "/mandattumMock/index.html",
+    "main.cc8110da.css.map": "/mandattumMock/static/css/main.cc8110da.css.map",
+    "main.d8479ff3.js.map": "/mandattumMock/static/js/main.d8479ff3.js.map"
+  },
+  "entrypoints": [
+    "static/css/main.cc8110da.css",
+    "static/js/main.d8479ff3.js"
+  ]
+}
