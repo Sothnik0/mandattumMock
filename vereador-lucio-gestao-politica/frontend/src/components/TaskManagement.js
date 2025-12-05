@@ -7,43 +7,43 @@ import TaskForm from './TaskForm';
 import api from '../services/api';
 
 const TaskManagement = () => {
-  // 2. Removemos 'initialTasks' e começamos com o estado vazio
   const [tasks, setTasks] = useState([]);
   const [showTaskForm, setShowTaskForm] = useState(false);
   const [taskToEdit, setTaskToEdit] = useState(null);
 
-  // 3. Adicionamos estados de loading e erro para uma melhor experiência do usuário
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const statuses = ['A Fazer', 'Em Andamento', 'Concluído']; // No backend, o ENUM deve corresponder a estes valores
+  const statuses = ['A Fazer', 'Em Andamento', 'Concluído'];
 
-  // 4. useEffect para buscar os dados da API quando o componente é montado
+  // ============================================================
+  // 1) Buscar tarefas ao iniciar
+  // ============================================================
   useEffect(() => {
     const fetchTasks = async () => {
-        try {
-            setLoading(true);
-            // Agora chamamos a rota real das tarefas
-            const response = await api.get('/tarefas');
-            setTasks(response.data); // Atualiza o estado com os dados reais
-            setError(null);
-        } catch (err) {
-            setError('Falha ao carregar as tarefas.');
-            console.error('Erro detalhado ao buscar tarefas:', err);
-        } finally {
-            setLoading(false);
-        }
+      try {
+        setLoading(true);
+        const response = await api.get('/tarefas');
+        setTasks(response.data);
+        setError(null);
+      } catch (err) {
+        console.error('Erro ao buscar tarefas:', err);
+        setError('Falha ao carregar as tarefas.');
+      } finally {
+        setLoading(false);
+      }
     };
 
     fetchTasks();
-}, []);
+  }, []);
 
-  // 5. Funções de CRUD agora são assíncronas e usam o 'api'
-
+  // ============================================================
+  // 2) Adicionar nova tarefa
+  // ============================================================
   const handleAddTask = async (newTask) => {
     try {
       const response = await api.post('/tarefas', newTask);
-      setTasks([...tasks, response.data]); // Adiciona a nova tarefa retornada pela API
+      setTasks((prev) => [...prev, response.data]);
       handleCloseForm();
     } catch (err) {
       console.error("Erro ao adicionar tarefa:", err);
@@ -51,22 +51,32 @@ const TaskManagement = () => {
     }
   };
 
+  // ============================================================
+  // 3) Deletar tarefa
+  // ============================================================
   const handleDeleteTask = async (taskId) => {
     try {
       await api.delete(`/tarefas/${taskId}`);
-      setTasks(tasks.filter(task => task.id !== taskId)); // Remove a tarefa da lista no frontend
+      setTasks((prev) => prev.filter(task => task.id !== taskId));
     } catch (err) {
       console.error("Erro ao deletar tarefa:", err);
       setError("Falha ao deletar a tarefa.");
     }
   };
 
+  // ============================================================
+  // 4) Editar tarefa
+  // ============================================================
   const handleEditTask = async (updatedTask) => {
     try {
       const response = await api.put(`/tarefas/${updatedTask.id}`, updatedTask);
-      setTasks(tasks.map(task => 
-        task.id === updatedTask.id ? response.data : task
-      ));
+
+      setTasks((prev) =>
+        prev.map(task =>
+          task.id === updatedTask.id ? response.data : task
+        )
+      );
+
       handleCloseForm();
     } catch (err) {
       console.error("Erro ao editar tarefa:", err);
@@ -74,43 +84,56 @@ const TaskManagement = () => {
     }
   };
 
-  // 6. onDragEnd agora também atualiza o status no backend
+  // ============================================================
+  // 5) Drag and Drop — com conversão segura de ID
+  // ============================================================
   const onDragEnd = async (result) => {
     const { destination, source, draggableId } = result;
 
-    if (!destination || (destination.droppableId === source.droppableId && destination.index === source.index)) {
+    if (!destination ||
+      (destination.droppableId === source.droppableId &&
+       destination.index === source.index)) {
       return;
     }
 
-    const task = tasks.find(t => t.id === draggableId);
-    if (task) {
-      const updatedTask = { ...task, status: destination.droppableId };
-      
-      // Atualização otimista: atualiza a UI primeiro para uma resposta rápida
-      setTasks(tasks.map(t => t.id === draggableId ? updatedTask : t));
+    const draggedId = Number(draggableId); // Convertendo ID de volta para número
 
-      // Depois, envia a atualização para o backend
-      try {
-        await api.put(`/tarefas/${draggableId}`, updatedTask);
-      } catch (err) {
-        console.error("Erro ao atualizar status da tarefa:", err);
-        setError("Não foi possível salvar a mudança de status.");
-        // Reverte a mudança na UI se a API falhar
-        setTasks(tasks.map(t => t.id === draggableId ? task : t));
-      }
+    const originalTask = tasks.find(t => t.id === draggedId);
+    if (!originalTask) return;
+
+    const updatedTask = { ...originalTask, status: destination.droppableId };
+
+    // Atualização otimista
+    setTasks((prev) =>
+      prev.map(t => t.id === draggedId ? updatedTask : t)
+    );
+
+    try {
+      await api.put(`/tarefas/${draggedId}`, updatedTask);
+    } catch (err) {
+      console.error("Erro ao atualizar status:", err);
+      setError("Não foi possível salvar a mudança de status.");
+
+      // Reverter UI
+      setTasks((prev) =>
+        prev.map(t => t.id === draggedId ? originalTask : t)
+      );
     }
   };
 
-
-  // Funções que não mudam (visuais)
+  // ============================================================
+  // 6) Visuais
+  // ============================================================
   const handleOpenForm = (task = null) => {
     setTaskToEdit(task);
     setShowTaskForm(true);
   };
+
   const handleCloseForm = () => {
     setTaskToEdit(null);
     setShowTaskForm(false);
   };
+
   const getPriorityColorClass = (priority) => {
     switch (priority) {
       case 'Alta': return 'priority-high';
@@ -120,11 +143,11 @@ const TaskManagement = () => {
     }
   };
 
-  // Renderização condicional para loading e erro
+  // ============================================================
+  // 7) Renderização
+  // ============================================================
   if (loading) return <p>Carregando...</p>;
-  if (error) return <p style={{ color: 'red' }}>Erro: {error}</p>;
 
-  // O JSX do seu componente continua praticamente o mesmo
   return (
     <div className="task-management-container">
       <div className="kanban-header">
@@ -136,6 +159,9 @@ const TaskManagement = () => {
           + Nova Tarefa
         </button>
       </div>
+
+      {/* Exibe erro sem travar a tela */}
+      {error && <p className="error-message">{error}</p>}
 
       <DragDropContext onDragEnd={onDragEnd}>
         <div className="kanban-board">
@@ -150,11 +176,16 @@ const TaskManagement = () => {
                   <h3 className={`column-title ${status.toLowerCase().replace(' ', '-')}`}>
                     {status}
                   </h3>
+
                   <div className="task-list">
                     {tasks
                       .filter((task) => task.status === status)
                       .map((task, index) => (
-                        <Draggable key={task.id} draggableId={task.id} index={index}>
+                        <Draggable
+                          key={task.id}
+                          draggableId={String(task.id)} // ID como string
+                          index={index}
+                        >
                           {(provided) => (
                             <div
                               ref={provided.innerRef}
@@ -163,21 +194,32 @@ const TaskManagement = () => {
                               className="task-card"
                             >
                               <div className="task-header">
-                                <span className="task-category">{task.category}</span>
+                                <span className="task-category">
+                                  {task.category || "Sem categoria"}
+                                </span>
                               </div>
-                              <h4>{task.titulo}</h4> {/* Alterado de title para titulo */}
-                              <p className="task-description">{task.descricao}</p> {/* Alterado de description para descricao */}
+
+                              <h4>{task.titulo}</h4>
+                              <p className="task-description">{task.descricao}</p>
+
                               <div className="task-card-footer">
                                 <div className="task-details">
-                                  <span className={`task-priority ${getPriorityColorClass(task.priority)}`}>{task.priority}</span>
-                                  {/* Formatação da data pode ser necessária aqui */}
-                                  <span className="task-date">{new Date(task.data).toLocaleDateString()}</span>
+                                  <span className={`task-priority ${getPriorityColorClass(task.priority)}`}>
+                                    {task.priority}
+                                  </span>
+
+                                  {/* Data segura */}
+                                  <span className="task-date">
+                                    {task.data ? new Date(task.data).toLocaleDateString() : "-"}
+                                  </span>
                                 </div>
+
                                 <div className="task-actions">
                                   <i className="fas fa-pen edit-icon" onClick={() => handleOpenForm(task)}></i>
                                   <i className="fas fa-trash-alt delete-icon" onClick={() => handleDeleteTask(task.id)}></i>
+
                                   <span className={`responsible-initials ${getPriorityColorClass(task.priority)}`}>
-                                    {task.responsible ? task.responsible.charAt(0).toUpperCase() : '?'}
+                                    {task.responsible ? task.responsible.charAt(0).toUpperCase() : "?"}
                                   </span>
                                 </div>
                               </div>
@@ -185,6 +227,7 @@ const TaskManagement = () => {
                           )}
                         </Draggable>
                       ))}
+
                     {provided.placeholder}
                   </div>
                 </div>
@@ -194,7 +237,14 @@ const TaskManagement = () => {
         </div>
       </DragDropContext>
 
-      {showTaskForm && <TaskForm onClose={handleCloseForm} onAddTask={handleAddTask} onEditTask={handleEditTask} taskToEdit={taskToEdit} />}
+      {showTaskForm && (
+        <TaskForm
+          onClose={handleCloseForm}
+          onAddTask={handleAddTask}
+          onEditTask={handleEditTask}
+          taskToEdit={taskToEdit}
+        />
+      )}
     </div>
   );
 };
