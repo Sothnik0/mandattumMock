@@ -1,7 +1,7 @@
-// frontend/src/App.js (Limpo e Correto)
+// frontend/src/App.js (Corrigido para GitHub Pages)
 
 import React, { useState } from 'react';
-import { BrowserRouter as Router, Routes, Route, Outlet } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Outlet } from 'react-router-dom';
 import Header from './components/Header';
 import Sidebar from './components/Sidebar';
 import Dashboard from './components/Dashboard';
@@ -13,13 +13,13 @@ import Eleicoes from './components/Eleicoes';
 import Cadastro from './components/Cadastro';
 import Financeiro from './components/Financeiro';
 import Configuracoes from './components/Configuracoes';
-import PrivateRoute from './components/PrivateRoute'; // Este arquivo agora está correto
+import PrivateRoute from './components/PrivateRoute';
+
 import './styles/Global.css';
 import './styles/App.css';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 
-// O DashboardLayout está perfeito. O <Outlet/> aqui é o que renderiza 
-// as páginas filhas (Dashboard, Acoes, etc.)
+// Layout principal que envolve header + sidebar + conteúdo
 function DashboardLayout({ isSidebarOpen, toggleSidebar }) {
   return (
     <div className="app-layout">
@@ -27,7 +27,7 @@ function DashboardLayout({ isSidebarOpen, toggleSidebar }) {
       <div className={`main-content-wrapper ${isSidebarOpen ? 'shifted' : ''}`}>
         <Header isOpen={isSidebarOpen} toggleSidebar={toggleSidebar} />
         <main className="main-content">
-          <Outlet /> 
+          <Outlet />
         </main>
       </div>
     </div>
@@ -41,26 +41,25 @@ function App() {
     setIsSidebarOpen(!isSidebarOpen);
   };
 
-  // A função handleLogin e a prop onLogin foram removidas.
-  // Elas não são mais necessárias.
-
   return (
-    <Router>
+    <BrowserRouter basename="/mandattumMock">
       <Routes>
         {/* Rota Pública */}
         <Route path="/login" element={<Login />} />
-        
-        {/* Rota Pai Protegida */}
-        <Route 
-          path="/" 
+
+        {/* Área privada */}
+        <Route
+          path="/"
           element={
-            <PrivateRoute> {/* O PrivateRoute agora renderiza o DashboardLayout como 'children' */}
-              <DashboardLayout isSidebarOpen={isSidebarOpen} toggleSidebar={toggleSidebar} />
+            <PrivateRoute>
+              <DashboardLayout
+                isSidebarOpen={isSidebarOpen}
+                toggleSidebar={toggleSidebar}
+              />
             </PrivateRoute>
           }
         >
-          {/* Rotas Filhas (que aparecem dentro do DashboardLayout) */}
-          <Route index element={<Dashboard />} /> {/* Rota inicial */}
+          <Route index element={<Dashboard />} />
           <Route path="acoes" element={<Actions />} />
           <Route path="gestao-de-tarefas" element={<TaskManagement />} />
           <Route path="mapa" element={<MapPage />} />
@@ -70,7 +69,7 @@ function App() {
           <Route path="configuracoes" element={<Configuracoes />} />
         </Route>
       </Routes>
-    </Router>
+    </BrowserRouter>
   );
 }
 
